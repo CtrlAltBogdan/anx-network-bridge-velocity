@@ -25,14 +25,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-@Plugin(id = "anx-network-bridge", name = "ANX Network Bridge", version = Agent.VERSION, url = "https://anx.run",
-        description = "Sends aggregated network statistics to anx.run", authors = {"anx.run"},
+@Plugin(id = "anx-network-bridge", name = "ANX Network Bridge", version = Agent.VERSION, url = "https://anx.run/plugins/anx-network-bridge",
+        description = "Player counts, ownership checks and vote rewards for anx.run", authors = {"anx.run"},
         dependencies = {@Dependency(id = "floodgate", optional = true), @Dependency(id = "geyser", optional = true)})
 public final class VelocityBridge implements Platform {
     private final ProxyServer proxy;
     private final Logger log;
     private final Path dir;
-    private final Map<String, Boolean> backendUp = new ConcurrentHashMap<>();
     private Agent agent;
 
     @Inject
@@ -58,13 +57,14 @@ public final class VelocityBridge implements Platform {
     @Subscribe
     public void onShutdown(ProxyShutdownEvent event) { if (agent != null) agent.stop(); }
 
-    /** Appends pending anx.run proof codes to the proxy ping response without changing backend MOTDs. */
-    @Subscribe
+    /** Appends pending anx.run proof codes to the proxy ping response, after other plugins, without changing backend MOTDs. */
+    @Subscribe(priority = Short.MIN_VALUE)
     public void onPing(ProxyPingEvent event) {
         if (agent == null) return;
         String suffix = agent.motdSuffix();
         if (suffix.isEmpty()) return;
-        event.setPing(event.getPing().asBuilder().description(event.getPing().getDescriptionComponent().append(Component.text(suffix))).build());
+        Component own = event.getPing().getDescriptionComponent();
+        event.setPing(event.getPing().asBuilder().description((own == null ? Component.empty() : own).append(Component.text(suffix))).build());
     }
 
     @Override public String id() { return "velocity"; }
@@ -80,6 +80,7 @@ public final class VelocityBridge implements Platform {
         List<UUID> ids = new ArrayList<>();
         for (Player player : proxy.getAllPlayers()) ids.add(player.getUniqueId());
         Map<String, Integer> players = new LinkedHashMap<>();
+        Map<String, Boolean> backendUp = new ConcurrentHashMap<>();
         List<CompletableFuture<?>> pings = new ArrayList<>();
         for (RegisteredServer server : proxy.getAllServers()) {
             String name = server.getServerInfo().getName();
