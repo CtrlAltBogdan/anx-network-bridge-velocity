@@ -55,7 +55,7 @@ public final class VelocityBridge implements Platform {
         agent.start();
         proxy.getCommandManager().register(proxy.getCommandManager().metaBuilder("anx").plugin(this).build(), new SimpleCommand() {
             @Override public void execute(Invocation invocation) {
-                Commands.run(agent, invocation.arguments(), message -> invocation.source().sendMessage(Component.text(message)));
+                Commands.run(agent, invocation.arguments(), !(invocation.source() instanceof Player), message -> invocation.source().sendMessage(Component.text(message)));
             }
             @Override public boolean hasPermission(Invocation invocation) { return invocation.source().hasPermission("anx.admin"); }
             @Override public List<String> suggest(Invocation invocation) { return Commands.complete(invocation.arguments()); }
@@ -63,7 +63,7 @@ public final class VelocityBridge implements Platform {
         proxy.getCommandManager().register(proxy.getCommandManager().metaBuilder("anxlink").plugin(this).build(), new SimpleCommand() {
             @Override public void execute(Invocation invocation) {
                 if (invocation.source() instanceof Player p) Commands.link(agent, p.getUniqueId(), p.getUsername(), invocation.arguments(), message -> p.sendMessage(Component.text(message)));
-                else invocation.source().sendMessage(Component.text("Only a player can use this command."));
+                else invocation.source().sendMessage(Component.text(Commands.playersOnly(agent)));
             }
         });
     }
